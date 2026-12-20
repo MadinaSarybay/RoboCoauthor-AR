@@ -44,6 +44,10 @@ namespace RobotCoauthor
         /// <summary>Почему последнее касание не нарисовало (для строки диагностики).</summary>
         public string Debug { get; private set; } = "";
         int strokes;
+        float lastPressTime;
+        const float ReleaseGrace = 0.12f;
+        const float InkLiftMm = 2.4f;   // выше пунктира (1.6) и точки «начни здесь» (1.8): линия ребёнка не прячется под контуром
+        const float InkWidthMm = 4f;
 
         void Update()
         {
@@ -53,7 +57,13 @@ namespace RobotCoauthor
                 EndStroke(); return;
             }
 
-            if (!PointerInput.Pressed(out var screen)) { EndStroke(); return; }
+            if (!PointerInput.Pressed(out var screen))
+            {
+                // Перо/палец на планшете иногда «отпускает» на 1–3 кадра посреди линии: не обрываем штрих сразу
+                if (points != null && Time.time - lastPressTime < ReleaseGrace) return;
+                EndStroke(); return;
+            }
+            lastPressTime = Time.time;
             if (points == null && PointerInput.OverControl(screen)) { Debug = "ui:" + PointerInput.LastUIHit; return; }
 
             var ray = cam.ScreenPointToRay(screen);
@@ -66,14 +76,15 @@ namespace RobotCoauthor
             if (points == null)
             {
                 points = new List<Vector2>();
-                line = drawings.NewLine(DrawLayer.ChildInk, 3f);
+                line = drawings.NewLine(DrawLayer.ChildInk, InkWidthMm);
+                line.sortingOrder = 10; // прозрачные линии сортируются по расстоянию: чернила ребёнка всегда поверх пунктира
                 if (InkColor.HasValue) line.startColor = line.endColor = InkColor.Value;
                 StrokeStarted?.Invoke();
             }
-            if (points.Count == 0 || Vector2.Distance(points[points.Count - 1], mm) > 1.0f)
+            if (points.Count == 0 || Vector2.Distance(points[points.Count - 1], mm) > 0.6f)
             {
                 points.Add(mm);
-                drawings.AddPoint(line, mm);
+                drawings.AddPoint(line, mm, InkLiftMm);
             }
         }
 
