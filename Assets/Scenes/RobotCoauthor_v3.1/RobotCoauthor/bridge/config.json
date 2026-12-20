@@ -1,0 +1,28 @@
+{
+  "_comment": "Настройки моста. Углы листа в координатах Dobot заполняет calibrate.py. Пока калибровки нет, стоят примерные значения.",
+  "driver": "mock",
+  "serial_port": "COM3",
+  "host": "0.0.0.0",
+  "port": 8765,
+
+  "sheet": { "width_mm": 148, "height_mm": 210, "margin_mm": 8 },
+  "robot_corners": {
+    "_comment": "Координаты Dobot (мм) для углов листа: origin = левый нижний угол со стороны ребёнка, x_corner = правый нижний, y_corner = левый верхний (ближе к роботу)",
+    "origin":   [300.0, -74.0],
+    "x_corner": [300.0,  74.0],
+    "y_corner": [ 90.0, -74.0]
+  },
+  "z_draw": -45.0,
+  "pen_lift_mm": 12.0,
+  "safe_pose": [200.0, 0.0, 20.0],
+
+  "speed_mm_s": 40,
+  "max_speed_mm_s": 60,
+  "accel_mm_s2": 40,
+  "reach_min_mm": 120,
+  "reach_max_mm": 315,
+  "z_min": -60,
+  "z_max": 80,
+
+  "head": { "enabled": false, "esp32_ip": "192.168.1.50", "esp32_port": 4210 }
+}
