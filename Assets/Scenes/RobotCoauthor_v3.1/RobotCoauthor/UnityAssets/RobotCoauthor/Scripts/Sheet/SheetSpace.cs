@@ -85,7 +85,9 @@ namespace RobotCoauthor
             q.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // смотрит вверх
             q.transform.localScale = new Vector3(size.x, size.y, 1f);
             var r = q.GetComponent<Renderer>();
-            r.material = new Material(lineMaterial) { color = color };
+            // Бумага прозрачная, как и линии: без явного порядка Unity сортирует их по расстоянию до камеры,
+            // и бумага иногда рисуется ПОВЕРХ линий (часть штрихов ребёнка/робота «пропадала»). Бумага всегда раньше линий.
+            r.material = new Material(lineMaterial) { color = color, renderQueue = name == "Paper" ? 2901 : 2900 };
         }
 
         /// <summary>Миллиметры листа → локальная точка (для линий, привязанных к листу).</summary>

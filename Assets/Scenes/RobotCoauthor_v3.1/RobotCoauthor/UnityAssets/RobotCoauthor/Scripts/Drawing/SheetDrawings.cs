@@ -60,6 +60,9 @@ namespace RobotCoauthor
             lr.numCornerVertices = 2;
             lr.startColor = lr.endColor = ColorOf(layer);
             lr.positionCount = 0;
+            // порядок поверх друг друга: пунктир < точка «начни здесь» < чернила робота < чернила ребёнка < награда
+            lr.sortingOrder = layer == DrawLayer.Ghost ? 1 : layer == DrawLayer.StartDot ? 2 : layer == DrawLayer.RobotInk ? 5
+                            : layer == DrawLayer.ChildInk ? 10 : 12;
             return lr;
         }
 
