@@ -202,9 +202,29 @@ namespace RobotCoauthor
         {
             inMenu = false;
             finaleShown = false;
-            session.SetScenario(chosenKind, chosenTheme);
-            if (SheetSpace.I != null && SheetSpace.I.IsPlaced) session.StartSession();
-            else { waitingPlacement = true; placer.BeginPlacement(); }
+            playPressedAt = Time.unscaledTime;
+            try
+            {
+                session.SetScenario(chosenKind, chosenTheme);
+                if (SheetSpace.I != null && SheetSpace.I.IsPlaced) session.StartSession();
+                else { waitingPlacement = true; placer.BeginPlacement(); }
+            }
+            catch (System.Exception e) { lastError = e.GetType().Name + ": " + e.Message; Debug.LogException(e); }
+        }
+
+        // ---- диагностика «пустого экрана»: игра не в меню, но ни один экран не показан ----
+        static string lastError = "";
+        float playPressedAt = -1f;
+        void OnEnable() => Application.logMessageReceived += CatchLog;
+        void OnDisable() => Application.logMessageReceived -= CatchLog;
+        static void CatchLog(string msg, string stack, LogType type)
+        {
+            if ((type == LogType.Exception || type == LogType.Error) && lastError.Length == 0)
+            {
+                var first = stack != null ? stack.Split('\n')[0] : "";
+                lastError = msg + (first.Length > 0 ? " @ " + first : "");
+                if (lastError.Length > 220) lastError = lastError.Substring(0, 220);
+            }
         }
 
         void ToMenu()
@@ -237,7 +257,21 @@ namespace RobotCoauthor
             Show(hud, playing);
             Show(pauseScreen, paused);
             Show(finaleScreen, finished);
-            Show(btnHome != null ? btnHome.gameObject : null, playing || placing);
+            // Застряли: не меню, не поиск листа, не игра, не пауза, не финал. Раньше это был пустой экран без кнопок.
+            bool stuck = !inMenu && !placing && !playing && !paused && !finished;
+            if (stuck && placed && !session.Running && Time.unscaledTime - playPressedAt > 0.5f && lastError.Length == 0)
+            {
+                try { session.StartSession(); } catch (System.Exception e) { lastError = e.GetType().Name + ": " + e.Message; }
+            }
+            if (stuck)
+            {
+                Show(placeBanner, true);
+                if (placeHintText != null)
+                    placeHintText.text = "Игра не запустилась. Нажмите «В меню» и пришлите фото.\n"
+                        + "running=" + session.Running + " step=" + session.CurrentIndex + " placed=" + placed
+                        + (lastError.Length > 0 ? "\n" + lastError : "");
+            }
+            Show(btnHome != null ? btnHome.gameObject : null, playing || placing || stuck);
 
             UpdateRobotChip(robotDot, robotChipText);
             UpdateRobotChip(hudRobotDot, hudRobotText);
