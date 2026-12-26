@@ -10,6 +10,9 @@ on:
       - 'ProjectSettings/**'
       - '.github/workflows/**'
 
+permissions:
+  contents: write
+
 concurrency:
   group: android-build
   cancel-in-progress: true
@@ -65,3 +68,14 @@ jobs:
           path: build/Android/*.apk
           retention-days: 14
           if-no-files-found: error
+
+      - name: Publish to release "latest" (direct download link)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          f=$(find build/Android -name '*.apk' | head -1)
+          sudo cp "$f" RoboCo.apk && sudo chmod a+r RoboCo.apk
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "RoboCo APK (последняя сборка)" --notes "Скачай RoboCo.apk и установи на планшет."
+          gh release upload latest RoboCo.apk --clobber
+          gh release edit latest --notes "Сборка ${{ github.run_number }}, коммит ${GITHUB_SHA::7}. Скачай RoboCo.apk и установи на планшет."

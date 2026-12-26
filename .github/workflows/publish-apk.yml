@@ -1,0 +1,34 @@
+name: Publish APK to Release
+
+# Копирует APK из уже готовой сборки в релиз "latest",
+# чтобы его можно было скачать прямой ссылкой (удобно с планшета).
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'ID запуска "Build Android APK"'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apk
+      - name: Upload to release "latest"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          f=$(find apk -name '*.apk' | head -1)
+          cp "$f" RoboCo.apk
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "RoboCo APK (последняя сборка)" --notes "Скачай RoboCo.apk и установи на планшет."
+          gh release upload latest RoboCo.apk --clobber
+          gh release edit latest --notes "Сборка из запуска ${{ inputs.run_id }}. Скачай RoboCo.apk и установи на планшет."
